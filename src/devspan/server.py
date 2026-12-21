@@ -84,6 +84,15 @@ Key flows:
 - Use import_content + refresh_source for content fetched from external MCPs
   (Atlassian/Confluence, GitHub, etc.) — DevSpan stores the snapshot and
   tracks source_url/source_fetched_at. Refreshing is the caller's job.
+
+Reading notes:
+- Component and repo notes are observations from the date shown, not settled
+  fact. Before relying on one, check it against the code if you can. If it is
+  wrong, fix the note in the same task. Each linked entry in a task pack lists
+  its notes with updated_at (and source_fetched_at for imports).
+- updated_at is the last write through DevSpan, not the last time someone
+  checked the note. A recent date does not prove the note is right.
+- Governance is different: those are rules to follow, not observations.
 """
 
 _setup_logging()

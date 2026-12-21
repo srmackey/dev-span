@@ -73,9 +73,20 @@ class Entity(BaseModel):
     subtopics: list[Subtopic] = Field(default_factory=list)
 
 
+class NoteDates(BaseModel):
+    """When a note in a pack was last written, and fetched if it was imported."""
+
+    ref: str
+    updated_at: str = ""
+    source_fetched_at: str = ""
+
+
 class TaskPack(BaseModel):
     task: Entity
     linked: list[tuple[str, str]] = Field(default_factory=list)
+    # Dates for the notes included in each linked ref, keyed by that ref.
+    # Governance is left out: it is rules to follow, not observations to check.
+    note_dates: dict[str, list[NoteDates]] = Field(default_factory=dict)
     governance: list[tuple[str, str]] = Field(default_factory=list)
     # Subtopic refs that were filtered out by focus-mode narrowing.
     # Pull them on demand via get_subtopic / get_context if the LLM needs more.

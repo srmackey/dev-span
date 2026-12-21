@@ -65,6 +65,8 @@ New entities get scaffolded subtopics (overview, auth, testing, and so on). Unus
 
 **Focus mode** (default on): entity-level refs with more subtopics than `per_entity_top_k` are FTS-narrowed against the task. Dropped refs are listed in `dropped`. Callers must not ignore that list. `focus=False` returns the full pack.
 
+**Note dates**: each linked entry lists the notes it includes, with the date each was last written and, for imports, fetched. Component and repo notes are observations to check against the code, and to fix when they are wrong. The date is the last write, not the last check. Governance carries no dates because it is rules, not observations.
+
 `suggest_task_links` walks the `uses` graph and scores unlinked subtopics with FTS. Explicit `link_task` is still required.
 
 ## Import vs pointers

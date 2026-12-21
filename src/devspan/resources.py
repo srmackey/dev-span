@@ -76,6 +76,13 @@ def _render_pack_markdown(pack: TaskPack) -> str:
         out.append("_(no linked refs — use link_task to wire in components/repos)_")
     for ref_str, content in pack.linked:
         out.append(f"### {ref_str}")
+        for note in pack.note_dates.get(ref_str, []):
+            line = f"- {note.ref}: updated {note.updated_at or 'unknown'}"
+            if note.source_fetched_at:
+                line += f", fetched {note.source_fetched_at}"
+            out.append(line)
+        if pack.note_dates.get(ref_str):
+            out.append("")
         out.append(content.rstrip())
         out.append("")
     if pack.dropped:

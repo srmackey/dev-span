@@ -24,6 +24,7 @@ from .models import (
     EntityRef,
     EntityType,
     ExternalRef,
+    NoteDates,
     Subtopic,
     TaskPack,
 )
@@ -822,6 +823,7 @@ class Storage:
         )
 
         resolved_links: list[tuple[str, str]] = []
+        note_dates: dict[str, list[NoteDates]] = {}
         dropped: list[str] = []
         governance_refs: list[str] = list(self.list_governance(
             EntityRef(type=EntityType.TASK, slug=task_slug)
@@ -829,8 +831,10 @@ class Storage:
 
         for ref_str in links:
             ref = parse_ref(ref_str)
-            content, drops = self._resolve_ref_content(ref, **narrow_kwargs)
+            content, drops, dates = self._resolve_ref_content(ref, **narrow_kwargs)
             resolved_links.append((ref_str, content))
+            if dates:
+                note_dates[ref_str] = dates
             dropped.extend(drops)
             # Governance cascade: gather governance attached to linked entities
             # (and to parent components of linked repos).
@@ -859,8 +863,10 @@ class Storage:
                     if r.startswith("governance:"):
                         governance_refs.append(r)
                     else:
-                        content, drops = self._resolve_ref_content(parsed, **narrow_kwargs)
+                        content, drops, dates = self._resolve_ref_content(parsed, **narrow_kwargs)
                         resolved_links.append((r, content))
+                        if dates:
+                            note_dates[r] = dates
                         dropped.extend(drops)
 
         resolved_governance: list[tuple[str, str]] = []
@@ -870,7 +876,7 @@ class Storage:
             except ValueError:
                 logger.warning("pack:bad_governance_ref ref=%r task=%s", gref, task_slug)
                 continue
-            content, drops = self._resolve_ref_content(ref, **narrow_kwargs)
+            content, drops, _ = self._resolve_ref_content(ref, **narrow_kwargs)
             resolved_governance.append((gref, content))
             dropped.extend(drops)
 
@@ -885,9 +891,23 @@ class Storage:
         return TaskPack(
             task=task,
             linked=resolved_links,
+            note_dates=note_dates,
             governance=resolved_governance,
             dropped=dropped,
         )
+
+    @staticmethod
+    def _note_dates(ref: EntityRef, subs: list[Subtopic]) -> list[NoteDates]:
+        if ref.type == EntityType.GOVERNANCE:
+            return []
+        return [
+            NoteDates(
+                ref=f"{ref.type.value}:{ref.slug}/{s.slug}",
+                updated_at=s.updated_at,
+                source_fetched_at=s.source_fetched_at,
+            )
+            for s in subs
+        ]
 
     def _resolve_ref_content(
         self,
@@ -896,25 +916,26 @@ class Storage:
         query: str | None = None,
         top_k: int | None = None,
         min_score: float | None = None,
-    ) -> tuple[str, list[str]]:
-        """Render a ref's content. Returns (content, dropped_subtopic_refs).
+    ) -> tuple[str, list[str], list[NoteDates]]:
+        """Render a ref's content. Returns (content, dropped_subtopic_refs, note_dates).
 
         Subtopic-level refs always return their content verbatim (explicit
         selection wins). Entity-level refs return the full entity unless a
         focus query is supplied AND the entity has more than top_k subtopics,
         in which case its subtopics are FTS-ranked against the query and only
         the top-K are concatenated. The entity's `_meta` description is always
-        included as the overview.
+        included as the overview. note_dates covers the subtopics in the content,
+        and is empty for governance.
         """
         if ref.subtopic:
             sub = self.get_subtopic(ref)
             if sub is None:
                 logger.error("resolve:missing_subtopic ref=%s", ref)
-                return f"(missing subtopic: {ref})", []
-            return sub.content, []
+                return f"(missing subtopic: {ref})", [], []
+            return sub.content, [], self._note_dates(ref, [sub])
         if not self.entity_exists(ref.type, ref.slug):
             logger.error("resolve:missing_entity ref=%s", ref)
-            return f"(missing entity: {ref})", []
+            return f"(missing entity: {ref})", [], []
         ent = self.get_entity(ref.type, ref.slug)
         head = (ent.meta.description.strip() + "\n\n") if ent.meta.description else ""
 
@@ -927,7 +948,7 @@ class Storage:
             body = "\n\n".join(
                 f"### {s.slug}\n{s.content}".rstrip() for s in ent.subtopics
             )
-            return ((head + body).strip() or f"(empty entity: {ref})"), []
+            return ((head + body).strip() or f"(empty entity: {ref})"), [], self._note_dates(ref, ent.subtopics)
 
         # Fetch ALL FTS matches without LIMIT so we capture scores for every
         # matched subtopic — both selected and would-be-dropped. This powers
@@ -954,7 +975,7 @@ class Storage:
             body = "\n\n".join(
                 f"### {s.slug}\n{s.content}".rstrip() for s in ent.subtopics
             )
-            return ((head + body).strip() or f"(empty entity: {ref})"), []
+            return ((head + body).strip() or f"(empty entity: {ref})"), [], self._note_dates(ref, ent.subtopics)
 
         selected_slugs = {r["subtopic"] for r in rows}
         scored_slugs = {r["subtopic"]: r["score"] for r in all_rows}
@@ -993,7 +1014,11 @@ class Storage:
         body = "\n\n".join(
             f"### {s.slug}\n{s.content}".rstrip() for s in selected
         )
-        return ((head + body).strip() or f"(empty entity: {ref})"), dropped_refs
+        return (
+            ((head + body).strip() or f"(empty entity: {ref})"),
+            dropped_refs,
+            self._note_dates(ref, selected),
+        )
 
     # ---------- search ----------
 
