@@ -20,6 +20,7 @@ staged=$(git diff --cached --name-only --diff-filter=ACMR)
 
 for f in $staged; do
   case "$f" in
+    .cursor/rules/devspan-router.mdc) ;; # shipped product file
     .claude/*|.cursor/*|.grok/*|.codex/*|.agents/*) bad "host overlay staged: $f" ;;
     PROTOCOL.md|*/PROTOCOL.md)                     bad "generated protocol staged: $f" ;;
     STATUS.md|_status/*|*/STATUS.md)               bad "local chair status staged: $f" ;;

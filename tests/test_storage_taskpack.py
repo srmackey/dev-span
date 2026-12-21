@@ -111,3 +111,40 @@ def test_always_include_merges_into_pack(storage: Storage) -> None:
     pack2 = storage.get_task_pack("t", include_always=True, focus=False)
     linked_refs = [r for r, _ in pack2.linked]
     assert "component:shared" in linked_refs
+
+
+def test_note_dates_cover_only_the_notes_in_the_pack(storage: Storage) -> None:
+    _create_minimal(storage, EntityType.TASK, "t", "login reset")
+    storage.create_entity(EntityType.COMPONENT, "auth", scaffold=False)
+    for i in range(4):
+        storage.upsert_subtopic(
+            EntityRef(type=EntityType.COMPONENT, slug="auth", subtopic=f"sub{i}"),
+            f"login reset topic {i}",
+        )
+    storage.link_task("t", ["component:auth"])
+
+    full = storage.get_task_pack("t", focus=False).note_dates["component:auth"]
+    assert [n.ref for n in full] == [f"component:auth/sub{i}" for i in range(4)]
+    assert all(n.updated_at and not n.source_fetched_at for n in full)
+
+    pack = storage.get_task_pack("t", focus=True, per_entity_top_k=2)
+    shown = {n.ref for n in pack.note_dates["component:auth"]}
+    assert len(shown) == 2
+    assert shown.isdisjoint(pack.dropped)
+
+
+def test_note_dates_include_fetch_date_and_skip_governance(storage: Storage) -> None:
+    _create_minimal(storage, EntityType.TASK, "t", "x")
+    _create_minimal(storage, EntityType.GOVERNANCE, "sec", "rules")
+    storage.create_entity(EntityType.COMPONENT, "api", scaffold=False)
+    ref = EntityRef(type=EntityType.COMPONENT, slug="api", subtopic="doc")
+    storage.upsert_subtopic(
+        ref, "imported", source_url="https://x.test", source_fetched_at="2024-01-01T00:00:00Z"
+    )
+    storage.link_task("t", ["component:api/doc", "governance:sec"])
+
+    pack = storage.get_task_pack("t")
+    assert set(pack.note_dates) == {"component:api/doc"}
+    assert pack.note_dates["component:api/doc"][0].source_fetched_at == "2024-01-01T00:00:00Z"
+    # The note's own text is untouched, so dates never get written back into it.
+    assert dict(pack.linked)["component:api/doc"] == "imported"

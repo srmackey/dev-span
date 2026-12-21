@@ -459,6 +459,11 @@ def register(mcp: Any, storage: Storage) -> None:
         get_subtopic / get_context. Subtopic-level refs (component:foo/bar)
         bypass narrowing.
 
+        Each linked entry has `notes`: the ref and updated_at of every note in
+        its content, plus source_fetched_at if it was imported. Linked notes
+        are observations as of those dates. Check one against the code before
+        relying on it. updated_at is the last write, not the last check.
+
         Args:
             task_slug: the task to assemble.
             include_always: merge config.always_include refs (default True).
@@ -480,11 +485,34 @@ def register(mcp: Any, storage: Storage) -> None:
                 "name": pack.task.meta.name,
                 "description": pack.task.meta.description,
                 "subtopics": [
-                    {"slug": s.slug, "content": s.content} for s in pack.task.subtopics
+                    {
+                        "slug": s.slug,
+                        "content": s.content,
+                        "updated_at": s.updated_at,
+                        **(
+                            {"source_fetched_at": s.source_fetched_at}
+                            if s.source_fetched_at
+                            else {}
+                        ),
+                    }
+                    for s in pack.task.subtopics
                 ],
                 "external_refs": [e.model_dump() for e in pack.task.meta.external_refs],
             },
-            "linked": [{"ref": r, "content": c} for r, c in pack.linked],
+            "linked": [
+                {
+                    "ref": r,
+                    "content": c,
+                    "notes": [
+                        # source_fetched_at only appears on imported notes.
+                        n.model_dump(
+                            exclude=None if n.source_fetched_at else {"source_fetched_at"}
+                        )
+                        for n in pack.note_dates.get(r, [])
+                    ],
+                }
+                for r, c in pack.linked
+            ],
             "governance": [{"ref": r, "content": c} for r, c in pack.governance],
             "dropped": pack.dropped,
         }

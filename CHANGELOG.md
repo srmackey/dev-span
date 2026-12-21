@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `get_task_pack` and the `pack://task/{slug}` resource show when each linked note was last written, and when an import was fetched. The task's own notes carry the same dates in `get_task_pack`.
+
+### Changed
+
+- The server instructions and the router rule tell agents to check component and repo notes against the code before relying on them, and to fix a wrong note in the same task. Governance is still followed as rules. If you installed the router rule, run the install pass again to pick this up.
+
 ## [0.2.1] - 2026-10-08
 
 ### Changed

@@ -39,6 +39,13 @@ this to DevSpan" or "did you check DevSpan?". In particular:
 3. Only pull what the task concerns. Refs listed under `dropped` in a focused
    pack can be fetched on demand if they turn out to be relevant — don't preload them.
 
+## Check notes before relying on them
+Component and repo notes are observations from the date shown, not settled fact.
+Before relying on one, check it against the code if you can. If it is wrong, fix
+the note in the same task (`upsert_context`). Task packs list each linked note's
+`updated_at`, which is the last write, not the last check. Governance is
+different: those are rules to follow.
+
 ## When the user uses a name or nickname (not a slug)
 Call `resolve_ref(query="the gateway")` first and use the top-ranked candidate.
 Never invent a slug or silently create a new entity for a name that might

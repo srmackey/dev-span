@@ -30,7 +30,7 @@ Every tool sets `openWorldHint` false. Writes stay under `DEVSPAN_HOME` (default
 | `resolve_ref` | Read | Fuzzy lookup by slug, alias, or name. | Reads the store. |
 | `link_task` | Write | Link refs onto a task. | Writes the task's links. |
 | `unlink_task` | Write | Remove refs from a task. | Writes the task's links. |
-| `get_task_pack` | Read | Assemble the task pack. Focus mode is the default and returns `dropped` when it narrows. | Reads the store. |
+| `get_task_pack` | Read | Assemble the task pack. Focus mode is the default and returns `dropped` when it narrows. Each linked entry lists its notes with the date each was last written, and fetched if imported. | Reads the store. |
 | `suggest_task_links` | Read | Suggest links from the uses graph and search. | Reads the store. Does not write the links. |
 | `add_governance` | Write | Attach a governance ref to a component, repo, or task. | Writes that link. |
 | `remove_governance` | Write | Remove a governance link. | Writes that link. |
