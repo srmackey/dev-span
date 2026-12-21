@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 
 - `get_task_pack` and the `pack://task/{slug}` resource show when each linked note was last written, and when an import was fetched. The task's own notes carry the same dates in `get_task_pack`.
