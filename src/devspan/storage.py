@@ -116,6 +116,12 @@ def _fts_phrase(query: str) -> str:
     return '"' + query.replace('"', '""') + '"'
 
 
+def _is_starter(entity_type: EntityType, subtopic: str, content: str) -> bool:
+    """True if a document is still its unedited starter template."""
+    starter = starter_subtopics(entity_type).get(subtopic)
+    return starter is not None and content.strip() == starter.strip()
+
+
 def _fts_or_query(text: str, max_terms: int = 50) -> str:
     """Tokenize free text into an FTS5 OR-of-quoted-terms query.
 
@@ -1098,33 +1104,41 @@ class Storage:
 
         reachable = self.traverse_uses(list(set(anchor_components)), depth=depth) if anchor_components else []
 
-        # Build a query from the task's description + subtopic content.
+        # Match on any word of the task text, as focus mode does. Untouched
+        # starter templates are left out: their boilerplate is not about the task.
         query_parts = [task.meta.description]
-        query_parts.extend(s.content for s in task.subtopics)
-        query = " ".join(p for p in query_parts if p).strip()
+        query_parts.extend(
+            s.content for s in task.subtopics
+            if not _is_starter(EntityType.TASK, s.slug, s.content)
+        )
+        query = _fts_or_query(" ".join(p for p in query_parts if p))
         if not query:
             return []
 
-        # Score subtopics via FTS, restricted to reachable components + any repo.
-        hits = self.search(query, limit=top_k * 4)
+        # Best match first. No SQL LIMIT: filtering happens below, and a cap here
+        # could let unreachable components crowd out reachable ones.
+        hits = self._conn.execute(
+            "SELECT entity_type, entity_slug, subtopic, content,"
+            " snippet(context_fts, 3, '[', ']', '…', 12) AS snippet,"
+            " -bm25(context_fts) AS score"
+            " FROM context_fts WHERE context_fts MATCH ? AND entity_type != 'task'"
+            " ORDER BY bm25(context_fts)",
+            (query,),
+        )
         existing = set(self.list_task_links(task_slug))
         suggestions: list[dict] = []
         for h in hits:
-            ref_str = (
-                f"{h['entity_type']}:{h['entity_slug']}/{h['subtopic']}"
-                if h.get("subtopic") else f"{h['entity_type']}:{h['entity_slug']}"
-            )
-            if ref_str in existing:
-                continue
-            if h["entity_type"] == "task":
+            entity_ref = f"{h['entity_type']}:{h['entity_slug']}"
+            ref_str = f"{entity_ref}/{h['subtopic']}" if h["subtopic"] else entity_ref
+            # A whole-entity link already covers its subtopics.
+            if ref_str in existing or entity_ref in existing:
                 continue
             # If we have anchors, only surface reachable components; repos always welcome.
             if reachable and h["entity_type"] == "component" and h["entity_slug"] not in reachable:
                 continue
-            suggestions.append({
-                "ref": ref_str,
-                "why": h.get("snippet", ""),
-            })
+            if _is_starter(EntityType(h["entity_type"]), h["subtopic"], h["content"]):
+                continue
+            suggestions.append({"ref": ref_str, "score": h["score"], "why": h["snippet"]})
             if len(suggestions) >= top_k:
                 break
         logger.info("suggest:links task=%s anchors=%d depth=%d returned=%d", task_slug, len(anchor_components), depth, len(suggestions))
