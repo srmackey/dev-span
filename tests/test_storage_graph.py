@@ -10,7 +10,6 @@ def test_traverse_uses_and_suggest(storage: Storage) -> None:
     storage.create_entity(EntityType.COMPONENT, "api", description="REST API", uses=["db"])
     storage.create_entity(EntityType.COMPONENT, "ui", description="Frontend", uses=["api"])
 
-    # Content must contain the exact phrase from task notes for the phrase FTS used by suggest
     storage.upsert_subtopic(
         EntityRef(type=EntityType.COMPONENT, slug="db", subtopic="overview"),
         "We use postgres. Add login and session handling flow uses sessions here.",
@@ -20,7 +19,6 @@ def test_traverse_uses_and_suggest(storage: Storage) -> None:
         "API layer for Add login and session handling flow .",
     )
 
-    # Create task without scaffold so its subtopics don't pollute the phrase query in suggest
     storage.create_entity(EntityType.TASK, "login", description="", scaffold=False)
     storage.upsert_subtopic(
         EntityRef(type=EntityType.TASK, slug="login", subtopic="notes"),
@@ -38,3 +36,37 @@ def test_traverse_uses_and_suggest(storage: Storage) -> None:
     # Direct traverse helper
     reachable = storage.traverse_uses(["ui"], depth=2)
     assert "api" in reachable and "db" in reachable
+
+
+def test_suggest_matches_ordinary_task_description(storage: Storage) -> None:
+    component = EntityType.COMPONENT
+    storage.create_entity(component, "db", description="Postgres")
+    storage.create_entity(component, "api", description="REST API", uses=["db"])
+    storage.create_entity(component, "ui", description="Frontend", uses=["api"])
+    storage.create_entity(component, "billing", description="Not a dependency of ui")
+    gotcha = "Session tokens expire after 15 minutes; refresh before retrying login."
+    for slug in ("ui", "api", "billing"):
+        storage.upsert_subtopic(
+            EntityRef(type=component, slug=slug, subtopic="gotchas"), gotcha
+        )
+    storage.upsert_subtopic(
+        EntityRef(type=component, slug="db", subtopic="overview"),
+        "Holds the login audit table.",
+    )
+    storage.create_entity(
+        EntityType.TASK, "login", description="Fix login failure when session tokens expire"
+    )
+    storage.link_task("login", ["component:ui"])
+
+    suggestions = storage.suggest_task_links("login")
+
+    # Best match first. Excludes ui (already linked), billing (unreachable),
+    # and every unedited starter note.
+    assert [s["ref"] for s in suggestions] == [
+        "component:api/gotchas",
+        "component:db/overview",
+    ]
+    assert suggestions[0]["score"] > suggestions[1]["score"]
+    assert [s["ref"] for s in storage.suggest_task_links("login", top_k=1)] == [
+        "component:api/gotchas"
+    ]

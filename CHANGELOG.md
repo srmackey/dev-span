@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `suggest_task_links` finds related notes from an ordinary task description. It used to look for the task's whole text as one exact phrase, so it almost always returned nothing. Results are ranked best match first with a `score`, and skip unedited starter notes and notes already covered by a whole-entity link.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
