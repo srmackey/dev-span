@@ -39,7 +39,7 @@ Every tool sets `openWorldHint` false. Writes stay under `DEVSPAN_HOME` (default
 | `import_content` | Write | Store text the caller already fetched, with a source url. | Writes that document. Does not fetch. |
 | `refresh_source` | Read | Return the stored source url so the caller can re-fetch. | Reads the store. |
 | `list_stale_sources` | Read | List snapshots older than a time. | Reads the store. |
-| `search` | Read | Full-text search. Optional type and limit. | Reads the index. |
+| `search` | Read | Full-text search for an exact phrase. Optional type and limit. | Reads the index. |
 | `get_config` | Read | Read always-include refs and workspace bindings. | Reads the store. |
 | `add_always_include` | Write | Include a ref in every task pack. | Writes config. |
 | `remove_always_include` | Write | Stop including a ref in every pack. | Writes config. |

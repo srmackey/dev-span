@@ -80,7 +80,7 @@ uv run devspan            # run the stdio MCP server
 - Use `uv` (not pip or poetry).
 - For proxy issues: add `--system-certs` to uv commands or set `UV_SYSTEM_CERTS=1`.
 - Logging: `DEVSPAN_LOG_LEVEL=DEBUG` for FTS scoring details.
-- Tests: `uv run pytest`. Storage is covered; tool and resource layers are still open.
+- Tests: `uv run --extra dev pytest`. Storage is covered; tool and resource layers are still open.
 
 ## Human-sounding output
 
