@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-23
+
 ### Changed
 
 - The router rule tells agents to save a gotcha when the user corrects them or an assumption about a component or repo turns out wrong, and to say what they saved. If you installed the router rule, run the install pass again to pick this up.
