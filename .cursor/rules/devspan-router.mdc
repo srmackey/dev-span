@@ -65,3 +65,15 @@ or `append_context(...)`. Triggers to capture: a decision is made (record it +
 *why*), a non-obvious workaround or gotcha surfaces, an external doc is summarized
 (`import_content`), or a task wraps. Keep entity/subtopic slugs lowercase `a-z0-9-`.
 For long sessions, see the session-distill rule.
+
+**When you got something wrong.** If the user corrects you, or something you assumed
+about a component or repo turns out wrong, ask whether a future agent would make the
+same mistake. If so, capture it before moving on:
+- Look for an existing note first. If one is wrong, fix it (`upsert_context`) instead
+  of adding a second.
+- Otherwise `append_context` to `component:<slug>/gotchas` or `repo:<slug>/gotchas`,
+  whichever the fact is about. Not the task: later tasks would miss it.
+- Write what is true, what you wrongly assumed, and where to confirm it.
+- Tell the user in one line what you saved and where, so they can correct it.
+
+Skip typos, one-off preferences, and anything obvious from the code.
