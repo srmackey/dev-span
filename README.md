@@ -6,6 +6,8 @@ Not a wiki, not standing guidance, and not a bulletin. It does not fetch externa
 
 Built for the cross-repo reality: a single task touches the UI repo, the API repo, the gateway, a service you do not own, and a database. Capture the reusable facts once and compose them for the task.
 
+Notes go stale, so a task pack shows when each one was last written, and agents are told to check it against the code and fix what is wrong. Services declare what they depend on, so an agent can ask for related notes from the services behind the one it is working on.
+
 Structure: [DESIGN.md](DESIGN.md). What moved: [CHANGELOG.md](CHANGELOG.md).
 
 ## Model
@@ -67,11 +69,10 @@ uv sync
 uv run devspan            # stdio MCP server
 ```
 
-Tests (pytest is a dev dependency):
+Tests (pytest is in the `dev` extra):
 
 ```bash
-uv sync
-uv run pytest
+uv run --extra dev pytest
 ```
 
 > Behind an SSL-inspecting proxy? If `uv sync` fails with `invalid peer certificate: UnknownIssuer`, add `--system-certs` to the `uv` commands (or `export UV_SYSTEM_CERTS=1`).
